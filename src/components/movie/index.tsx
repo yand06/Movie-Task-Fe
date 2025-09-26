@@ -1,21 +1,345 @@
+import React, { useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Movie } from "../../services/movie";
 import { Card } from "../card";
 
-interface Props {
-  movie: Movie;
+// Type definitions
+interface MovieComponentProps {
+  readonly movie: Movie;
+  readonly onPlay?: (movie: Movie) => void;
+  readonly onInfo?: (movie: Movie) => void;
 }
 
-const MovieComponent = ({ movie }: Props) => {
-  //Destructuring an Object
-  const { title, poster_path } = movie;
+interface ImageErrorEvent extends React.SyntheticEvent<HTMLImageElement> {
+  currentTarget: HTMLImageElement;
+}
+
+// Constants
+const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
+const PLACEHOLDER_BASE_URL =
+  "https://via.placeholder.com/384x576/1f2937/9ca3af";
+const DEFAULT_OVERVIEW_MAX_LENGTH = 120;
+const DEFAULT_TITLE_MAX_LENGTH = 20;
+
+const CARD_CLASSES =
+  "w-48 h-72 flex-shrink-0 group overflow-hidden cursor-pointer transform transition-all duration-300 ease-out hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/25 hover:-translate-y-1";
+
+const IMAGE_CLASSES =
+  "w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-110 group-hover:brightness-110";
+
+const OVERLAY_CLASSES =
+  "absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-black/10 opacity-0 group-hover:opacity-100 transition-all duration-400 ease-out";
+
+const GLOW_EFFECT_CLASSES =
+  "absolute inset-0 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-tr from-purple-500/10 via-transparent to-blue-500/10 pointer-events-none";
+
+// Utility functions
+const formatYear = (dateString: string | null | undefined): string => {
+  if (!dateString) return "TBA";
+
+  const year = new Date(dateString).getFullYear();
+  return isNaN(year) ? "TBA" : year.toString();
+};
+
+const formatRating = (rating: number | null | undefined): string | null => {
+  if (!rating || rating <= 0) return null;
+  return rating.toFixed(1);
+};
+
+const truncateText = (
+  text: string | null | undefined,
+  maxLength: number = DEFAULT_OVERVIEW_MAX_LENGTH
+): string => {
+  if (!text) return "";
+  return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+};
+
+const buildImageUrl = (posterPath: string): string =>
+  `${TMDB_IMAGE_BASE_URL}${posterPath}`;
+
+const buildPlaceholderUrl = (title: string): string => {
+  const encodedTitle = encodeURIComponent(
+    title.substring(0, DEFAULT_TITLE_MAX_LENGTH)
+  );
+  return `${PLACEHOLDER_BASE_URL}?text=${encodedTitle}`;
+};
+
+// Component definitions
+interface NoImagePlaceholderProps {
+  readonly title: string;
+}
+
+const NoImagePlaceholder: React.FC<NoImagePlaceholderProps> = ({ title }) => (
+  <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center text-white text-xs p-4 text-center">
+    <div>
+      <div className="text-2xl mb-2" role="img" aria-label="Movie icon">
+        🎬
+      </div>
+      <p>No Image Available</p>
+    </div>
+  </div>
+);
+
+interface MovieImageProps {
+  readonly src: string;
+  readonly alt: string;
+  readonly title: string;
+}
+
+const MovieImage: React.FC<MovieImageProps> = ({ src, alt, title }) => {
+  const handleImageError = useCallback(
+    (e: ImageErrorEvent): void => {
+      e.currentTarget.src = buildPlaceholderUrl(title);
+    },
+    [title]
+  );
 
   return (
-    <div className="w-[350px] h-[316px]">
-      <img
-        src={`https://image.tmdb.org/t/p/w500${poster_path}`}
-        alt="Poster Movie"
+    <img
+      src={src}
+      alt={alt}
+      className={IMAGE_CLASSES}
+      loading="lazy"
+      onError={handleImageError}
+    />
+  );
+};
+
+interface MovieTitleProps {
+  readonly title: string;
+}
+
+const MovieTitle: React.FC<MovieTitleProps> = ({ title }) => (
+  <h3 className="text-white text-sm font-bold line-clamp-2 transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 delay-200">
+    {title}
+  </h3>
+);
+
+interface MovieOverviewProps {
+  readonly overview: string | null | undefined;
+}
+
+const MovieOverview: React.FC<MovieOverviewProps> = ({ overview }) => {
+  if (!overview) return null;
+
+  return (
+    <p className="text-gray-200 text-xs line-clamp-3 leading-relaxed transform translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 delay-250">
+      {truncateText(overview)}
+    </p>
+  );
+};
+
+interface RatingBadgeProps {
+  readonly rating: number | null | undefined;
+}
+
+const RatingBadge: React.FC<RatingBadgeProps> = ({ rating }) => {
+  const formattedRating = formatRating(rating);
+
+  if (!formattedRating) return null;
+
+  return (
+    <div className="flex items-center gap-1 bg-yellow-400/20 px-2 py-1 rounded-full">
+      <span
+        className="text-yellow-400 text-xs"
+        role="img"
+        aria-label="Star rating"
+      >
+        ★
+      </span>
+      <span className="text-yellow-400 font-bold text-xs">
+        {formattedRating}
+      </span>
+    </div>
+  );
+};
+
+interface MovieMetaInfoProps {
+  readonly releaseDate: string | null | undefined;
+  readonly voteAverage: number | null | undefined;
+}
+
+const MovieMetaInfo: React.FC<MovieMetaInfoProps> = ({
+  releaseDate,
+  voteAverage,
+}) => (
+  <div className="flex items-center justify-between text-xs transform translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 delay-300">
+    <span className="text-gray-300 font-medium">{formatYear(releaseDate)}</span>
+    <RatingBadge rating={voteAverage} />
+  </div>
+);
+
+interface ActionButtonProps {
+  readonly onClick: (e: React.MouseEvent) => void;
+  readonly ariaLabel: string;
+  readonly variant: "primary" | "secondary";
+  readonly children: React.ReactNode;
+}
+
+const ActionButton: React.FC<ActionButtonProps> = ({
+  onClick,
+  ariaLabel,
+  variant,
+  children,
+}) => {
+  const baseClasses =
+    "flex-1 text-xs font-semibold py-2.5 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2";
+
+  const variantClasses =
+    variant === "primary"
+      ? "bg-white/90 hover:bg-white text-black focus:ring-white/50"
+      : "bg-gray-600/80 hover:bg-gray-500/80 text-white focus:ring-gray-400/50";
+
+  return (
+    <button
+      onClick={onClick}
+      className={`${baseClasses} ${variantClasses}`}
+      aria-label={ariaLabel}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+};
+
+interface ActionButtonsProps {
+  readonly movie: Movie;
+  readonly onPlayClick: (e: React.MouseEvent) => void;
+  readonly onInfoClick: (e: React.MouseEvent) => void;
+}
+
+const ActionButtons: React.FC<ActionButtonsProps> = ({
+  movie,
+  onPlayClick,
+  onInfoClick,
+}) => (
+  <div className="flex gap-4 transform translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 delay-350">
+    <ActionButton
+      onClick={onPlayClick}
+      ariaLabel={`Play ${movie.title}`}
+      variant="primary"
+    >
+      Play
+    </ActionButton>
+    <ActionButton
+      onClick={onInfoClick}
+      ariaLabel={`More info about ${movie.title}`}
+      variant="secondary"
+    >
+      ⓘ Info
+    </ActionButton>
+  </div>
+);
+
+interface HoverOverlayProps {
+  readonly movie: Movie;
+  readonly onPlayClick: (e: React.MouseEvent) => void;
+  readonly onInfoClick: (e: React.MouseEvent) => void;
+}
+
+const HoverOverlay: React.FC<HoverOverlayProps> = ({
+  movie,
+  onPlayClick,
+  onInfoClick,
+}) => (
+  <div className={OVERLAY_CLASSES}>
+    <div className="absolute bottom-0 left-0 right-0 p-4 space-y-3">
+      <MovieTitle title={movie.title} />
+      <MovieOverview overview={movie.overview} />
+      <MovieMetaInfo
+        releaseDate={movie.release_date}
+        voteAverage={movie.vote_average}
+      />
+      <ActionButtons
+        movie={movie}
+        onPlayClick={onPlayClick}
+        onInfoClick={onInfoClick}
       />
     </div>
+  </div>
+);
+
+const GlowEffect: React.FC = () => <div className={GLOW_EFFECT_CLASSES} />;
+
+// Main MovieComponent
+const MovieComponent: React.FC<MovieComponentProps> = ({
+  movie,
+  onPlay,
+  onInfo,
+}) => {
+  const navigate = useNavigate();
+
+  // Event handlers
+  const handleCardClick = useCallback(
+    (e: React.MouseEvent): void => {
+      e.stopPropagation();
+      navigate(`/detail/movie/${movie.id}`);
+    },
+    [navigate, movie.id]
+  );
+
+  const handlePlayClick = useCallback(
+    (e: React.MouseEvent): void => {
+      e.stopPropagation();
+      onPlay?.(movie);
+    },
+    [onPlay, movie]
+  );
+
+  const handleInfoClick = useCallback(
+    (e: React.MouseEvent): void => {
+      e.stopPropagation();
+
+      if (process.env.NODE_ENV === "development") {
+        console.log("Info clicked for movie ID:", movie.id);
+      }
+
+      onInfo?.(movie);
+      navigate(`/detail/movie/${movie.id}`);
+    },
+    [onInfo, movie, navigate]
+  );
+
+  // Keyboard handler for accessibility
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent): void => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleCardClick(e as unknown as React.MouseEvent);
+      }
+    },
+    [handleCardClick]
+  );
+
+  return (
+    <Card
+      className={CARD_CLASSES}
+      onClick={handleCardClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={`View details for ${movie.title}`}
+    >
+      <div className="relative w-full h-full rounded-lg overflow-hidden">
+        {!movie.poster_path ? (
+          <NoImagePlaceholder title={movie.title} />
+        ) : (
+          <>
+            <MovieImage
+              src={buildImageUrl(movie.poster_path)}
+              alt={movie.title}
+              title={movie.title}
+            />
+            <HoverOverlay
+              movie={movie}
+              onPlayClick={handlePlayClick}
+              onInfoClick={handleInfoClick}
+            />
+            <GlowEffect />
+          </>
+        )}
+      </div>
+    </Card>
   );
 };
 
