@@ -20,10 +20,10 @@ pipeline {
     agent { label 'main' }
     
     environment {
-        IMAGE_NAME = "jdt15-kurniawan-project"
+        IMAGE_NAME = "jdt16-iyan"
         IMAGE_TAG = "latest"
         CONTAINER_PORT = "3000"
-        HOST_PORT = "3001"
+        HOST_PORT = "8097"
         CONTAINER_REGISTRY= "issmdevops"
     }
 
@@ -37,7 +37,7 @@ pipeline {
 
                 }
 
-                git branch: "${gitlabBranch}", credentialsId: 'kurniawan-fe', url: "${gitlabSourceRepoHttpUrl}"
+                git branch: "${gitlabBranch}", credentialsId: 'iyanlaawe', url: "${gitlabSourceRepoHttpUrl}"
             }
         }
                         
