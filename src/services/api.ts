@@ -1,11 +1,11 @@
 import axios from "axios";
 
-let bearerToken =
+const bearerToken =
   "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIyY2Y3YzMxMmVhYzRjMTE4NzFmOGY0N2NmN2JjOWRmNSIsIm5iZiI6MTU3OTAwODU3MC41NTksInN1YiI6IjVlMWRjMjNhYTI0YzUwMDAxMzBiZTZjNCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.23p3_LsFv9KwwKKgSvw0oGzJSTFrhSpgwtL6Q13U9P8";
 
 const API = axios.create();
 
-export const setAxiosConfig = (token: string) => {
+export const setAxiosConfig = () => {
   // bearerToken = token;
 };
 

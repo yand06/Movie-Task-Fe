@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { usePopularMovie } from "../../hooks/movie/usePopular";
 import { usePopularTV } from "../../hooks/tv/usePopular";
 import MovieComponent from "../../components/movie";
@@ -7,7 +6,6 @@ import TVComponent from "../../components/tv";
 import MovieDetailModal from "../../components/movie/detail/MovieDetail";
 
 const HomeScreen = () => {
-  const navigate = useNavigate();
   const { popularMovie } = usePopularMovie();
   const { popularTV } = usePopularTV();
 
@@ -16,10 +14,10 @@ const HomeScreen = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Handle opening the movie modal
-  const handleMovieClick = (movie: any) => {
-    setSelectedMovie(movie);
-    setIsModalOpen(true);
-  };
+  // const handleMovieClick = (movie: any) => {
+  //   setSelectedMovie(movie);
+  //   setIsModalOpen(true);
+  // };
 
   // Handle closing the movie modal
   const handleModalClose = () => {
@@ -48,7 +46,7 @@ const HomeScreen = () => {
                 <MovieComponent
                   key={movie.id}
                   movie={movie}
-                  onClick={() => handleMovieClick(movie)} // Set movie on click
+                  // onClick={() => handleMovieClick(movie)} // Set movie on click
                 />
               ))}
               {/* Spacer to give space at the right end */}

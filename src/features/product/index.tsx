@@ -1,4 +1,3 @@
-import React from "react";
 import { useLocation } from "react-router";
 import { Hash } from "../../constant";
 import Detail from "./detail";

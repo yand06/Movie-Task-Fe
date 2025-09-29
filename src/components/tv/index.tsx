@@ -78,7 +78,7 @@ interface NoImagePlaceholderProps {
   readonly title: string;
 }
 
-const NoImagePlaceholder: React.FC<NoImagePlaceholderProps> = ({ title }) => (
+const NoImagePlaceholder: React.FC<NoImagePlaceholderProps> = () => (
   <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center text-white text-xs p-4 text-center">
     <div>
       <div className="text-2xl mb-2" role="img" aria-label="TV show icon">
@@ -324,23 +324,23 @@ const TVComponent: React.FC<TVComponentProps> = ({
   );
 
   // Keyboard handler for accessibility
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent): void => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        handleCardClick(e as unknown as React.MouseEvent);
-      }
-    },
-    [handleCardClick]
-  );
+  // const handleKeyDown = useCallback(
+  //   (e: React.KeyboardEvent): void => {
+  //     if (e.key === "Enter" || e.key === " ") {
+  //       e.preventDefault();
+  //       handleCardClick(e as unknown as React.MouseEvent);
+  //     }
+  //   },
+  //   [handleCardClick]
+  // );
 
   return (
     <Card
       className={CARD_CLASSES}
       onClick={handleCardClick}
-      onKeyDown={handleKeyDown}
-      tabIndex={0}
-      role="button"
+      // onKeyDown={handleKeyDown}
+      // tabIndex={0}
+      // role="button"
       aria-label={`View details for ${tvShow.name}`}
     >
       <div className="relative w-full h-full rounded-lg overflow-hidden">

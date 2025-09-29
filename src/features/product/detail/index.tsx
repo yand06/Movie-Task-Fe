@@ -1,4 +1,3 @@
-import React, { useEffect } from "react";
 import { useQuery } from "../../../hooks/useQuery";
 import { useDetail } from "../../../hooks/product/useDetail";
 import { useForm } from "react-hook-form";
@@ -12,6 +11,7 @@ import { Input } from "../../../components/input";
 import { Button } from "../../../components/button";
 import { postCreate, putEdit } from "../../../services/product/api";
 import { useNavigate } from "react-router";
+import { useEffect } from "react";
 
 const Detail = () => {
   const navigate = useNavigate();

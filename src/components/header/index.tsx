@@ -13,12 +13,12 @@ interface ProfileMenuItem {
   readonly href: string;
 }
 
-interface HeaderState {
-  isScrolled: boolean;
-  showProfileMenu: boolean;
-  showBrowseMenu: boolean;
-  isMobileMenuOpen: boolean;
-}
+// interface HeaderState {
+//   isScrolled: boolean;
+//   showProfileMenu: boolean;
+//   showBrowseMenu: boolean;
+//   isMobileMenuOpen: boolean;
+// }
 
 // Constants
 const MENU_ITEMS: readonly MenuItem[] = [

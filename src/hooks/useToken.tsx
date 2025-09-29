@@ -57,41 +57,6 @@ export const TokenProvider = ({ children }: Readonly<Props>) => {
         };
   });
 
-  const refreshAuthToken = async () => {
-    try {
-      const payload = user?.refreshToken || "";
-      const response = await postRefreshToken(payload);
-
-      const { accessToken, refreshToken } = response as RefreshToken;
-      return { accessToken, refreshToken };
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  API.interceptors.response.use(
-    (response) => response,
-    async (error) => {
-      if (error.response.status === 401) {
-        const response = await refreshAuthToken();
-        const nextUser = {
-          accessToken: response?.accessToken || "",
-          refreshToken: response?.refreshToken || "",
-          username: user?.username || "",
-          email: user?.email || "",
-          image: user?.image || "",
-        };
-        changeUser(nextUser);
-        setAxiosConfig(response?.accessToken || "");
-        error.config.headers[
-          "Authorization"
-        ] = `Bearer ${response?.accessToken}`;
-        return API(error.config);
-      }
-      return Promise.reject(error);
-    }
-  );
-
   const changeUser = useCallback((user: User | null) => {
     setUser(user);
 
@@ -110,6 +75,63 @@ export const TokenProvider = ({ children }: Readonly<Props>) => {
     }
   }, [user]);
 
+  const refreshAuthToken = useCallback(async () => {
+    try {
+      const payload = user?.refreshToken || "";
+      const response = await postRefreshToken(payload);
+
+      const { accessToken, refreshToken } = response as RefreshToken;
+      return { accessToken, refreshToken };
+    } catch (error) {
+      console.error(error);
+    }
+  }, [user?.refreshToken]);
+
+  // Pindahkan interceptor ke dalam useEffect untuk menghindari masalah closure
+  useEffect(() => {
+    const responseInterceptor = API.interceptors.response.use(
+      (response) => response,
+      async (error) => {
+        if (error.response?.status === 401) {
+          try {
+            const response = await refreshAuthToken();
+            if (response) {
+              const nextUser = {
+                accessToken: response.accessToken,
+                refreshToken: response.refreshToken,
+                username: user?.username || "",
+                email: user?.email || "",
+                image: user?.image || "",
+              };
+
+              changeUser(nextUser);
+              // setAxiosConfig(response.accessToken);
+              setAxiosConfig();
+
+              // Retry request dengan token baru
+              error.config.headers[
+                "Authorization"
+              ] = `Bearer ${response.accessToken}`;
+              return API(error.config);
+            } else {
+              // Jika refresh token gagal, logout user
+              logout();
+            }
+          } catch (refreshError) {
+            console.error("Token refresh failed:", refreshError);
+            logout();
+          }
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    // Cleanup interceptor saat component unmount
+    return () => {
+      API.interceptors.response.eject(responseInterceptor);
+    };
+  }, [user, refreshAuthToken, changeUser, logout]);
+
   const tokenContextValue = useMemo(
     () => ({
       user,
@@ -120,10 +142,10 @@ export const TokenProvider = ({ children }: Readonly<Props>) => {
   );
 
   useEffect(() => {
-    if (user) {
-      setAxiosConfig(user?.accessToken);
+    if (user?.accessToken) {
+      setAxiosConfig();
     }
-  }, [user]);
+  }, [user?.accessToken]);
 
   return (
     <TokenContext.Provider value={tokenContextValue}>
