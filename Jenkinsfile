@@ -28,18 +28,6 @@ pipeline {
     }
 
     stages {
-
-        stage('Code Release') {
-            steps {
-
-                script {
-                showTraceLog()
-
-                }
-
-                git branch: "${gitlabBranch}", credentialsId: 'iyanlaawe', url: "${gitlabSourceRepoHttpUrl}"
-            }
-        }
                         
                 stage('Docker Build Image') {
             steps {
